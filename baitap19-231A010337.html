@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TODO MATRIX - Eisenhower</title>
+    <style>
+        :root {
+            --color-q1: #ff7675; /* Quan trọng - Khẩn cấp */
+            --color-q2: #74b9ff; /* Quan trọng - Không khẩn cấp */
+            --color-q3: #ffeaa7; /* Không quan trọng - Khẩn cấp */
+            --color-q4: #55efc4; /* Không quan trọng - Không khẩn cấp */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: #f5f6fa;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            flex-wrap: wrap; /* Hỗ trợ responsive */
+        }
+
+        /* --- Cột Trái (Info) --- */
+        .info-panel {
+            flex: 1;
+            min-width: 300px;
+            background-color: #2f3640;
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid #dcdde1;
+            margin-bottom: 20px;
+        }
+
+        .info-panel h2 { margin: 10px 0; }
+        
+        .task-form {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        .task-form input, .task-form select, .task-form button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: none;
+            box-sizing: border-box;
+        }
+
+        .task-form button {
+            background-color: #44bd32;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* --- Cột Phải (Task Board) --- */
+        .task-board {
+            flex: 3;
+            min-width: 350px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .quadrant {
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            min-height: 200px;
+            background: white;
+        }
+
+        .q1 { border-top: 10px solid var(--color-q1); }
+        .q2 { border-top: 10px solid var(--color-q2); }
+        .q3 { border-top: 10px solid var(--color-q3); }
+        .q4 { border-top: 10px solid var(--color-q4); }
+
+        .quadrant h3 {
+            margin-top: 0;
+            font-size: 1rem;
+            color: #353b48;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .task-item {
+            background: #fff;
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 4px;
+            border-left: 4px solid #ccc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .btn-delete {
+            background: #e84118;
+            color: white;
+            border: none;
+            padding: 2px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        /* Responsive: Chuyển thành 1 cột */
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+            .info-panel { flex: none; width: 100%; }
+            .task-board { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <aside class="info-panel">
+        <img src="avatar.jpg" alt="Avatar" class="avatar" onerror="this.src='https://via.placeholder.com/150'">
+        <h2 id="display-name">Nguyễn Văn A</h2>
+        <p>MSSV: <span id="display-mssv">21000000</span></p>
+
+        <div class="task-form">
+            <h3>Thêm công việc mới</h3>
+            <input type="text" id="task-name" placeholder="Tên công việc (VD: Học bài...)">
+            <select id="task-priority">
+                <option value="1">Q1: Quan trọng & Khẩn cấp</option>
+                <option value="2">Q2: Quan trọng - Không khẩn cấp</option>
+                <option value="3">Q3: Không quan trọng - Khẩn cấp</option>
+                <option value="4">Q4: Không quan trọng - Không khẩn cấp</option>
+            </select>
+            <button onclick="addTask()">Thêm vào ma trận</button>
+        </div>
+    </aside>
+
+    <main class="task-board">
+        <div class="quadrant q1" id="q-1">
+            <h3>DO (Làm ngay)</h3>
+        </div>
+        <div class="quadrant q2" id="q-2">
+            <h3>SCHEDULE (Lên lịch)</h3>
+        </div>
+        <div class="quadrant q3" id="q-3">
+            <h3>DELEGATE (Giao phó)</h3>
+        </div>
+        <div class="quadrant q4" id="q-4">
+            <h3>ELIMINATE (Xóa bỏ)</h3>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Cấu hình thông tin cá nhân (Thay đổi ở đây)
+    const MY_INFO = {
+        name: "Họ và Tên Của Bạn",
+        mssv: "21001234" // Thay MSSV thật của bạn vào đây
+    };
+
+    const STORAGE_KEY = `tasks_${MY_INFO.mssv}`;
+
+    // Khởi tạo hiển thị
+    document.getElementById('display-name').innerText = MY_INFO.name;
+    document.getElementById('display-mssv').innerText = MY_INFO.mssv;
+
+    let taskList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+    // Hàm render dữ liệu ra màn hình
+    function renderTasks() {
+        // Xóa trắng các ô trước khi render lại
+        for(let i=1; i<=4; i++) {
+            const qBox = document.getElementById(`q-${i}`);
+            qBox.innerHTML = `<h3>${getQuadrantTitle(i)}</h3>`;
+        }
+
+        taskList.forEach((task, index) => {
+            const taskDiv = document.createElement('div');
+            taskDiv.className = 'task-item';
+            taskDiv.style.color = task.color; // Áp dụng màu logic chống AI
+            taskDiv.innerHTML = `
+                <span>${task.name}</span>
+                <button class="btn-delete" onclick="deleteTask(${index})">Xóa</button>
+            `;
+            document.getElementById(`q-${task.priority}`).appendChild(taskDiv);
+        });
+    }
+
+    function getQuadrantTitle(i) {
+        const titles = ["", "DO (Làm ngay)", "SCHEDULE (Lên lịch)", "DELEGATE (Giao phó)", "ELIMINATE (Xóa bỏ)"];
+        return titles[i];
+    }
+
+    // Hàm thêm công việc
+    function addTask() {
+        const nameInput = document.getElementById('task-name');
+        const priorityInput = document.getElementById('task-priority');
+        const nameValue = nameInput.value.trim();
+        const priorityValue = priorityInput.value;
+
+        if (!nameValue) {
+            alert("Vui lòng nhập tên công việc!");
+            return;
+        }
+
+        // --- Logic chống AI theo yêu cầu ---
+        let textColor = 'black';
+        const lastDigit = parseInt(MY_INFO.mssv.slice(-1));
+        
+        if (nameValue.length > 10) {
+            if (lastDigit % 2 === 0) {
+                textColor = 'red'; // MSSV chẵn
+            } else {
+                textColor = 'blue'; // MSSV lẻ
+            }
+        }
+
+        const newTask = {
+            name: nameValue,
+            priority: priorityValue,
+            color: textColor
+        };
+
+        taskList.push(newTask);
+        saveAndRender();
+        nameInput.value = ''; // Reset input
+    }
+
+    function deleteTask(index) {
+        taskList.splice(index, 1);
+        saveAndRender();
+    }
+
+    function saveAndRender() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(taskList));
+        renderTasks();
+    }
+
+    // Chạy lần đầu khi load trang
+    renderTasks();
+</script>
+
+</body>
+</html>
